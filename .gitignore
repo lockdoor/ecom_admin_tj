@@ -17,3 +17,7 @@ tiktok_product_local_products_list.json
 htmlcov/
 .pytest_cache/
 admin_file/
+orders.sqlite3
+orders.sqlite3-journal
+orders.sqlite3-wal
+orders.sqlite3-shm

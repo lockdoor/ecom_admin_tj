@@ -335,6 +335,7 @@ class TikTokFinanceMixin(ReconciliationMixin):
         
         order_col = column_mapping['order_id']
         print("📋 Checking admin file for payment reconciliation...")
+        cls._check_duplicate_admin_order_ids(admin_df, order_col, admin_file)
         
         # Check for duplicates
         if 'reported_file' in admin_df.columns:

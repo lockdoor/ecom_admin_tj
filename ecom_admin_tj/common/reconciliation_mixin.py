@@ -5,9 +5,11 @@ Provides advanced reconciliation features for matching reported finance
 data with admin records. Can be used by any platform that needs these features.
 """
 import warnings
+import re
 import pandas as pd
 import numpy as np
 from pathlib import Path
+from datetime import datetime
 from typing import Dict
 from tqdm import tqdm
 from .finance_base_mixin import FinanceBaseMixin, Worksheet
@@ -105,6 +107,40 @@ class ReconciliationMixin(FinanceBaseMixin):
         sheet.column_dimensions['G'].width = 12  # ราคาขายสุทธิ
         sheet.column_dimensions['H'].width = 12  # ค่าจัดส่งที่ชำระโดยผู้ซื้อ
         sheet.column_dimensions['I'].width = 12  # รวมชำระ
+
+    @classmethod
+    def _check_duplicate_admin_order_ids(
+        cls,
+        admin_df: pd.DataFrame,
+        order_col: str,
+        admin_file: str
+    ) -> None:
+        """Raise an error when an admin file contains duplicate order IDs."""
+        duplicate_mask = (
+            admin_df[order_col].notna() &
+            admin_df[order_col].duplicated(keep=False)
+        )
+        duplicate_ids = admin_df.loc[duplicate_mask, order_col].drop_duplicates().tolist()
+        if not duplicate_ids:
+            return
+
+        filename = Path(admin_file).name
+        date_match = re.search(r'(?<!\d)(\d{8})(?!\d)', filename)
+        admin_date = None
+        if date_match:
+            try:
+                admin_date = datetime.strptime(date_match.group(1), '%Y%m%d').strftime('%Y-%m-%d')
+            except ValueError:
+                pass
+
+        date_description = (
+            f"date {admin_date}" if admin_date else "date unavailable from filename"
+        )
+        raise ValueError(
+            f"❌ Found {len(duplicate_ids)} duplicate order IDs in admin file "
+            f"'{filename}' ({date_description}): {duplicate_ids[:5]}"
+            f"{'...' if len(duplicate_ids) > 5 else ''}"
+        )
     
     @classmethod
     def draw_progress_bar(cls, reported_df: pd.DataFrame):
@@ -170,6 +206,7 @@ class ReconciliationMixin(FinanceBaseMixin):
         
         order_col = column_mapping['order_id']
         print("📋 Checking admin file for payment reconciliation...")
+        cls._check_duplicate_admin_order_ids(admin_df, order_col, admin_file)
         
         # Check for duplicates
         if 'reported_file' in admin_df.columns:
@@ -314,17 +351,22 @@ class ReconciliationMixin(FinanceBaseMixin):
                 sheet_name='Finance Summary',
                 skipfooter=1
             )
-            
-            # Calculate 'รวม' if not present
-            if column_mapping['total'] not in admin_df.columns:
-                print(f"Column '{column_mapping['total']}' not found. Calculating from price columns.")
-                admin_df[column_mapping['total']] = (
-                    admin_df[column_mapping['net_price']] +
-                    admin_df[column_mapping['buyer_shipping']]
-                )
-                
         except ValueError as e:
             raise ValueError(f"❌ Error reading admin file '{admin_file}': {e}")
+
+        cls._check_duplicate_admin_order_ids(
+            admin_df,
+            column_mapping['order_id'],
+            admin_file
+        )
+
+        # Calculate 'รวม' if not present
+        if column_mapping['total'] not in admin_df.columns:
+            print(f"Column '{column_mapping['total']}' not found. Calculating from price columns.")
+            admin_df[column_mapping['total']] = (
+                admin_df[column_mapping['net_price']] +
+                admin_df[column_mapping['buyer_shipping']]
+            )
         
         print(f"Number of orders in admin file: {len(admin_df)}")
         

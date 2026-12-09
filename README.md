@@ -32,6 +32,22 @@ pip install git+https://github.com/lockdoor/ecom_admin_tj.git@v0.0.3
 python -m ecom_admin_tj.shopee [example_file.xlsx] optional[YYYY-MM-DD]
 ```
 
+## Order ID duplicate protection
+The admin commands track processed order IDs per platform in `./orders.sqlite3`
+by default. Use `--database PATH` to select another SQLite database. Re-running
+the same input with the same output path is allowed. Using a processed order ID
+in a different output is rejected unless `--allow-duplicate-orders` is supplied;
+the database tracks each output separately.
+
+```
+python -m ecom_admin_tj.shopee orders.xlsx --database ./orders-custom.sqlite3
+python -m ecom_admin_tj.shopee orders.xlsx -o another_output.xlsx --allow-duplicate-orders
+```
+
+For mapping workbooks, `--mapping_file PATH` takes precedence. If omitted, the
+admin command checks the working directory for the platform's default mapping
+filename before using its existing package default.
+
 รองรับ excel 2 อย่าง
 - ปกติ มีการสร้าง excel ก่อนขนส่งมารับ
 - ไม่ปกติ ขนส่งมารับสร้าง excel ทีหลัง

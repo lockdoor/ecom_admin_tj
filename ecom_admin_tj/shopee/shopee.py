@@ -5,19 +5,38 @@ from pathlib import Path
 
 class Shopee(Base):
     
+    PLATFORM_NAME = 'shopee'
+    ORDER_ID_COLUMN = 'หมายเลขคำสั่งซื้อ'
     SHIPPING_FEE_ITEM_ID = '00-0000-00'
     TOTAL = 'TOTAL'
     invoice_group_dict: dict[str, pd.DataFrame] = {}
     deduct_stock_df: pd.DataFrame | None = None
     
-    def __init__(self, input_file: str, output_file: str = None, shipping_date = None, mapping_file: str = None):
+    def __init__(
+        self,
+        input_file: str,
+        output_file: str = None,
+        shipping_date = None,
+        mapping_file: str = None,
+        database_path: str = None,
+        allow_duplicate_orders: bool = False
+    ):
         """Initialize Shopee processor with specific settings"""
-        super().__init__(input_file, output_file, shipping_date, mapping_file=mapping_file)
+        super().__init__(
+            input_file,
+            output_file,
+            shipping_date,
+            mapping_file=mapping_file,
+            database_path=database_path,
+            allow_duplicate_orders=allow_duplicate_orders
+        )
         
         # Set Shopee-specific attributes
         self.SCRIPT_DIR = Path(__file__).parent
         if self.MAPPING_FILE is None:
-            self.MAPPING_FILE = self.SCRIPT_DIR / "shopee_item_mapping.xlsx"
+            self.MAPPING_FILE = self._resolve_default_mapping_file(
+                self.SCRIPT_DIR / "shopee_item_mapping.xlsx"
+            )
         self.ORIGINAL_SHEET_NAME = "orders"
         self.merge_left = 'เลขอ้างอิง Parent SKU'
         self.merge_right = 'platform_sku'

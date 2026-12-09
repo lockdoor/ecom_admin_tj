@@ -5,11 +5,21 @@ from pathlib import Path
 
 class Tiktok(Base):
     
+    PLATFORM_NAME = 'tiktok'
+    ORDER_ID_COLUMN = 'Order ID'
     SCRIPT_DIR = Path(__file__).parent
     MAPPING_FILE = SCRIPT_DIR / 'tiktok_item_mapping.xlsx'
     ORIGINAL_SHEET_NAME = 'OrderSKUList'
     
-    def __init__(self, input_file: str, output_file: str = None, shipping_date = None, mapping_file: str = None):
+    def __init__(
+        self,
+        input_file: str,
+        output_file: str = None,
+        shipping_date = None,
+        mapping_file: str = None,
+        database_path: str = None,
+        allow_duplicate_orders: bool = False
+    ):
         """Initialize Tiktok processor with specific settings
                 
         Args:
@@ -20,12 +30,21 @@ class Tiktok(Base):
         # Pass None for shipping_date since Lazada doesn't use it
         if shipping_date is not None:
             print('Warning: shipping_date parameter is not used in Lazada processing.')
-        super().__init__(input_file, output_file, shipping_date = None, mapping_file=mapping_file)
+        super().__init__(
+            input_file,
+            output_file,
+            shipping_date=None,
+            mapping_file=mapping_file,
+            database_path=database_path,
+            allow_duplicate_orders=allow_duplicate_orders
+        )
         
         # Set Tiktok-specific attributes
         self.SCRIPT_DIR = Path(__file__).parent
         if self.MAPPING_FILE is None:
-            self.MAPPING_FILE = self.SCRIPT_DIR / "tiktok_item_mapping.xlsx"
+            self.MAPPING_FILE = self._resolve_default_mapping_file(
+                self.SCRIPT_DIR / "tiktok_item_mapping.xlsx"
+            )
         self.ORIGINAL_SHEET_NAME = "OrderSKUList"
         self.merge_left = 'SKU ID'
         self.merge_right = 'platform_item_id'
